@@ -1,0 +1,41 @@
+DIST={"A": {"Jayanagar": 4, "BTM": 12, "jp": 9},      
+      "B": {"Jayanagar": 4, "BTM": 7, "jp": 3},
+      "C": {"Jayanagar": 9, "BTM": 5, "jp": 11}}
+
+AMB = {"A1": {"stop": "A", "occ": 2, "st": "FREE"}, 
+       "A2": {"stop": "A", "occ": 1, "st": "FREE"},
+       "B1": {"stop": "B", "occ": 2, "st": "FREE"}}
+
+incs = []
+
+NEXT = {"FREE": "on the way", "on the way": "reached", "reached": "return", "return": "FREE"}
+
+def report(place, condition, time, patients=1):                      
+    if place not in DIST["A"]:
+        raise KeyError(f"Unknown location: {place}")
+    inc = {"id": len(incs) + 1, "place": place, "condition": condition, "time": time, "amb": None}
+    incs.append(inc)
+    free = [a for a, v in AMB.items() if v["st"] == "FREE" and v["occ"] >= patients]
+
+    if not free or (condition== 1 and len(free) == 1):             
+        print(f"#{inc['id']} {place}: QUEUED"); return inc
+    nfree = lambda a: sum(AMB[x]["stop"] == AMB[a]["stop"] for x in free)
+    best = min(free, key=lambda a: (DIST[AMB[a]["stop"]][place], -nfree(a), a))   
+    move(best, "on the way"); inc["amb"] = best
+    print(f"#{inc['id']} {place}: {best} on the way ({DIST[AMB[best]['stop']][place]} km)")
+    return inc
+
+    
+def move(a, new):
+    if NEXT[AMB[a]["st"]] != new:
+        raise ValueError(f"{a} is {AMB[a]['st']}, cannot go to {new}")
+    AMB[a]["st"] = new
+
+report("Jayanagar", 3, 480)         
+report("jp", 2, 481)           
+for call in [lambda: report("Moon", 3, 482), lambda: move("A1", "on the way")]:
+    try: call()
+    except (KeyError, ValueError) as e: print("REJECTED:", e)     
+report("BTM", 1, 483)          
+report("BTM", 3, 484)          
+report("BTM", 2, 485)
